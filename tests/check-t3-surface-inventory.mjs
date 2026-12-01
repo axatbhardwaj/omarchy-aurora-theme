@@ -48,14 +48,20 @@ if (verifiedRoot) {
   // A new opaque wrapper can hide the lake without adding a route or panel.
   // Compare paint-related tokens, including their counts. Changes in text,
   // other props, and formatting do not need another visual qualification.
+  // Paths under apps/web/src. SidebarInset hosts and the shells it carries
+  // the lake for are here too: a fill added there would hide that lake.
   const components = [
-    "preview/PreviewPanelShell", "RightPanelTabs", "WorkspacePageHeader",
-    "issue/IssueDetailPanel", "issue/IssueDetailGhost", "issue/IssueCommentComposer", "issue/IssuesPage",
-    "pullRequest/PullRequestsPage", "pullRequest/PullRequestSummaryTab", "pullRequest/PullRequestCommentBody",
-    "workflows/WorkflowsPage",
+    "components/preview/PreviewPanelShell", "components/RightPanelTabs", "components/WorkspacePageHeader",
+    "components/issue/IssueDetailPanel", "components/issue/IssueDetailGhost", "components/issue/IssueCommentComposer", "components/issue/IssuesPage",
+    "components/pullRequest/PullRequestsPage", "components/pullRequest/PullRequestSummaryTab", "components/pullRequest/PullRequestCommentBody",
+    "components/workflows/WorkflowsPage", "components/workflows/WorkflowPane", "components/workflows/WorkflowReferences",
+    "components/ui/sidebar", "components/ThreadRouteView", "components/NoProjectsHero", "components/NoActiveThreadState",
+    "components/HostedEmptyState", "components/onboarding/WelcomePage", "components/promptLinks/NewThreadLinkView",
+    "components/chat/LinkedThreadPage", "components/chat/LinkedThreadPane",
+    "routes/_chat", "routes/_chat.index", "routes/_chat.new",
   ];
   function paintTokens(root, component) {
-    const file = join(root, "apps/web/src/components", component + ".tsx");
+    const file = join(root, "apps/web/src", component + ".tsx");
     const code = readFileSync(file, "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/^\s*\/\/.*$/gm, "");
@@ -65,6 +71,10 @@ if (verifiedRoot) {
       /@container\/[\w-]+/g,
       /\bdata-(?:workspace|right-panel|surface|pull-request-summary|preview-panel|file-breadcrumbs|composer)[\w-]*/g,
       /\bbackground(?:Color|Image)?\s*:[^,}\n]+/g,
+      // Hooks the lake selectors key on: the inset slot, workspace areas, chat shells.
+      /\bdata-slot="sidebar-inset"/g,
+      /\bworkspaceAreaProps\(\s*"[\w-]+"/g,
+      /\bdata-chat-(?:canvas|header|column)\b/g,
     ];
     const tokens = patterns.flatMap((pattern) => code.match(pattern) ?? []);
     return tokens.map((token) => token.replace(/\s+/g, "")).sort().join("\n");
