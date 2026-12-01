@@ -1,0 +1,26 @@
+name: T3 theme
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  theme:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check Aurora in T3
+        env:
+          CHROMIUM: google-chrome
+        run: |
+          set -e
+          for check in tests/check-t3code*.mjs; do
+            node "$check"
+          done
