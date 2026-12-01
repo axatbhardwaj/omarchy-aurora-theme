@@ -35,23 +35,17 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Find the latest stable T3 release
-        id: upstream
+      - name: Check coverage against the latest stable T3 release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           tag=$(gh api repos/pingdotgg/t3code/releases/latest --jq .tag_name)
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v6
-        with:
-          repository: pingdotgg/t3code
-          ref: ${{ steps.upstream.outputs.tag }}
-          path: t3-source
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /apps/web/src/components/chat/RightPanelSurfaceContent.tsx
-            /apps/web/src/routes/
-      - name: Check coverage against the released panel and route inventory
-        run: node tests/check-t3-surface-inventory.mjs t3-source
+          source_dir="$RUNNER_TEMP/t3-source"
+          mkdir -p "$source_dir"
+          curl -fsSL --retry 2 "https://codeload.github.com/pingdotgg/t3code/tar.gz/refs/tags/$tag" |
+            tar -xz --strip-components=1 -C "$source_dir" --wildcards \
+              '*/apps/web/src/routes/*' \
+              '*/apps/web/src/components/chat/RightPanelSurfaceContent.tsx'
+          node tests/check-t3-surface-inventory.mjs "$source_dir"
