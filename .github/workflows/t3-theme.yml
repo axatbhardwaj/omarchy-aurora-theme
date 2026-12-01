@@ -35,6 +35,8 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Install the TSX parser for the upstream layout check
+        run: npm install --prefix "$RUNNER_TEMP/aurora-inventory" --ignore-scripts --no-save --no-audit --no-fund typescript@5.9.3
       - name: Check coverage against the latest stable T3 release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -51,4 +53,6 @@ jobs:
               tar -xz --strip-components=1 -C "$source_dir" --wildcards \
                 '*/apps/web/src/routes/*' '*/apps/web/src/components/*'
           done
+          export NODE_PATH="$RUNNER_TEMP/aurora-inventory/node_modules"
           node tests/check-t3-surface-inventory.mjs "$RUNNER_TEMP/t3-$tag" "$RUNNER_TEMP/t3-$VERIFIED_T3_TAG"
+          node tests/check-t3-inventory-regressions.mjs "$RUNNER_TEMP/t3-$VERIFIED_T3_TAG"
