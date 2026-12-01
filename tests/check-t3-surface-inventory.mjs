@@ -49,6 +49,7 @@ if (verifiedRoot) {
   // Parse upstream TSX as data. A wrapper or a moved hook can break a child
   // selector even when the file contains exactly the same colors and classes.
   const ts = createRequire(import.meta.url)("typescript");
+  const printer = ts.createPrinter({ removeComments: true });
   // Paths under apps/web/src. SidebarInset hosts and the shells it carries
   // the lake for are here too: a fill added there would hide that lake.
   const components = [
@@ -61,21 +62,17 @@ if (verifiedRoot) {
     "components/chat/LinkedThreadPage", "components/chat/LinkedThreadPane",
     "routes/_chat", "routes/_chat.index", "routes/_chat.new",
   ];
-  function paintTokens(source) {
+  function sourceHooks(source) {
     const code = source
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/^\s*\/\/.*$/gm, "");
     const patterns = [
-      /\bbg-[^\s"'`,;<>}]+/g,
-      /\b(?:from|via|to)-background[\w./-]*/g,
-      /@container\/[\w-]+/g,
       /\bdata-(?:workspace|right-panel|surface|pull-request-summary|preview-panel|file-breadcrumbs|composer)[\w-]*/g,
       /\bbackground(?:Color|Image)?\s*:[^,}\n]+/g,
       // Hooks the lake selectors key on: the inset slot, workspace areas, chat shells.
       /\bdata-slot="sidebar-inset"/g,
       /\bworkspaceAreaProps\(\s*"[\w-]+"/g,
       /\bdata-chat-(?:canvas|header|column)\b/g,
-      /\bsticky\b/g,
     ];
     const tokens = patterns.flatMap((pattern) => code.match(pattern) ?? []);
     return tokens.map((token) => token.replace(/\s+/g, "")).sort();
@@ -86,35 +83,45 @@ if (verifiedRoot) {
     const file = ts.createSourceFile(path, code, ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX);
     if (file.parseDiagnostics.length) throw new Error(`Cannot parse upstream layout in ${component}`);
     const structure = [];
+    const paintLiterals = [];
+    const print = (expr) => printer.printNode(ts.EmitHint.Unspecified, expr, file);
     function visit(node) {
+      // Class constants and template fragments can supply paint from outside
+      // JSX. Keep the whole token, including responsive and state modifiers.
+      if (ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node)) {
+        const words = node.text.split(/\s+/).filter(Boolean);
+        if (words.some((word) => /(?:^|[:!])(?:bg-|(?:from|via|to)-background\b|@container(?:\/|$)|sticky!?$)/.test(word))) {
+          paintLiterals.push(words);
+        }
+      }
       if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
         const attrs = node.attributes;
         const hooks = [];
         for (const attr of attrs.properties) {
           // A spread can carry workspaceAreaProps or forward the caller's slot.
           if (ts.isJsxSpreadAttribute(attr)) {
-            hooks.push("..." + attr.expression.getText(file).replace(/\s+/g, ""));
+            hooks.push("..." + print(attr.expression));
             continue;
           }
           const name = attr.name.getText(file);
-          if (name.startsWith("data-")) {
+          if (name === "className" || name === "class" || name === "style" || name.startsWith("data-")) {
             const value = attr.initializer;
-            const hook = value && ts.isStringLiteral(value) ? value.text : value?.getText(file).replace(/\s+/g, "");
-            hooks.push(`${name}=${hook ?? ""}`);
+            let content = "";
+            if (value) content = ts.isStringLiteral(value) ? value.text : print(value);
+            hooks.push(`${name}=${content}`);
           }
         }
         const kind = ts.isJsxOpeningElement(node) ? "open" : "leaf";
         // A later spread can override an earlier data attribute.
         if (!attrs.properties.some(ts.isJsxSpreadAttribute)) hooks.sort();
-        structure.push([kind, node.tagName.getText(file), paintTokens(attrs.getText(file)), hooks]);
+        structure.push([kind, node.tagName.getText(file), hooks]);
       } else if (ts.isJsxClosingElement(node)) {
         structure.push(["close", node.tagName.getText(file)]);
       }
       ts.forEachChild(node, visit);
     }
     visit(file);
-    // Include paint supplied outside JSX, such as a class constant.
-    return JSON.stringify([structure, paintTokens(code)]);
+    return JSON.stringify([structure, paintLiterals, sourceHooks(code)]);
   }
   for (const component of components) {
     if (paintStructure(sourceRoot, component) !== paintStructure(verifiedRoot, component)) {
