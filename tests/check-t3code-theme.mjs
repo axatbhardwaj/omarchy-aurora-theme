@@ -281,14 +281,21 @@ for (const s of rules) {
 }
 // Issue and PR summaries both draw sticky section headers (Description,
 // Activity, ...) with the canvas fill; they stick over rows, so they blur.
-const sectionHeader = `${panel} [data-pull-request-summary-section] > .sticky.bg-background`;
+// Workflows renders the same issue summary beside a run, outside the panel,
+// so these rules follow the summary's own hooks.
+const sectionHeader = "[data-pull-request-summary-section] > .sticky.bg-background";
 const headerAlpha = alphaOf(sectionHeader);
 if (!(headerAlpha > 0 && headerAlpha < 0.6)) failures.push(`${sectionHeader} must use translucent lake ink !important`);
 if (!/backdrop-filter:\s*blur\(/.test(declarations(sectionHeader))) failures.push("sticky summary section headers must blur rows beneath");
 // Long descriptions and comments collapse behind a from-background fade.
-const fadeFrom = declarations(`${panel} .from-background`).match(/--tw-gradient-from:\s*rgb\(10 16 13 \/ (\d+)%\)/);
+const fadeFrom = declarations("[data-pull-request-summary-scroll] .from-background").match(/--tw-gradient-from:\s*rgb\(10 16 13 \/ (\d+)%\)/);
 if (!(Number(fadeFrom?.[1]) > 0 && Number(fadeFrom?.[1]) < 100)) {
-  failures.push("collapsed-comment fade in the panel must fade to translucent lake ink, not the canvas");
+  failures.push("collapsed-comment fade in issue and PR summaries must fade to translucent lake ink, not the canvas");
+}
+for (const s of rules) {
+  if (/^\[data-workspace-area="panel"\] (?:\[data-pull-request-summary-section\]|\.from-background)/.test(s)) {
+    failures.push(`${s} leaves the issue summary beside a workflow run on canvas; scope it to the summary`);
+  }
 }
 const prHeader = ".\\@container\\/pr-header";
 const prRoot = `.bg-background:has(> ${prHeader})`;
@@ -323,10 +330,23 @@ for (const [name, s] of [["page column", page], ["Workflows side pane", sidePane
 if (!/^\s*background:\s*transparent;?\s*$/.test(declarations(`${page} > header.bg-background`))) {
   failures.push("page header must clear its repeated canvas, and nothing else");
 }
+// Home, welcome, no active thread, hosted, linked thread, prompt links and
+// empty or failed threads have no lake of their own: SidebarInset carries it,
+// headerless or not, unless the route already shows a conversation, panel or
+// page lake (one lake, never two). Their canvas column and header clear.
+const inset = '[data-slot="sidebar-inset"]:not(:has([data-workspace-area="conversation"])):not(:has([data-workspace-area="panel"])):not(:has(> div > .bg-background > header))';
+if (!declarations(inset).includes(lakeRule)) failures.push("SidebarInset without its own lake must carry the same pane lake");
+if (declarations(`${inset}::before`) !== declarations(`${panel}::before`)) failures.push("SidebarInset fallback must share the pane scrim and blur");
+for (const s of [`${inset} > .bg-background`, `${inset} > * > header.bg-background`]) {
+  if (!/^\s*background:\s*transparent;?\s*$/.test(declarations(s))) failures.push(`${s} must clear its repeated canvas, and nothing else`);
+}
+for (const s of rules) {
+  if (/^\[data-slot="sidebar-inset"\](?:::before)?$/.test(s)) failures.push(`${s} paints every route; exclude routes that have their own lake`);
+}
 // Code, editors and terminals keep their own canvas and T3's plain glyphs:
 // the lake's inherited ink stroke and shadow are for text over the lake.
 const plainGlyphs = /^\s*-webkit-text-stroke:\s*0;\s*text-shadow:\s*none;?\s*$/;
-const technical = [`${panel} diffs-container`, `${panel} [data-thread-terminal-drawer]`, `${page} diffs-container`, `${sidePane} diffs-container`];
+const technical = [`${panel} diffs-container`, `${panel} [data-thread-terminal-drawer]`, `${page} diffs-container`, `${sidePane} diffs-container`, `${inset} diffs-container`];
 for (const s of technical) {
   if (!plainGlyphs.test(declarations(s))) failures.push(`${s} must keep T3's plain glyphs (no ink stroke or shadow) and nothing else`);
 }
@@ -334,9 +354,10 @@ for (const s of technical) {
 // T3's outline controls and label chips also carry bg-background, with dark
 // and hover fills that a blanket override would hide. Diff surfaces keep their
 // code background so additions and deletions keep their T3 tints; the only
-// rule allowed to name them restores T3's plain glyphs.
+// rule allowed to name them restores T3's plain glyphs. The only bare
+// .bg-background allowed is a lake-less route's own column, checked above.
 for (const s of rules) {
-  if (/(^|\s)\.bg-background$/.test(s) || (/\*$/.test(s) && /panel|pull-request|pr-header/.test(s))) {
+  if ((/(^|\s)\.bg-background$/.test(s) && s !== `${inset} > .bg-background`) || (/\*$/.test(s) && /panel|pull-request|pr-header/.test(s))) {
     failures.push(`${s} is too broad; scope glass to named PR fills`);
   }
   if (/diffs|diff-render-surface|\.shiki|chat-markdown-codeblock pre/.test(s) && !(technical.includes(s) && plainGlyphs.test(declarations(s)))) {
