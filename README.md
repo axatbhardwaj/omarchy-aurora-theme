@@ -76,6 +76,10 @@ In the English T3 client the expanded diagram's blob image is named `Mermaid dia
 
 Select **Aurora** for dark appearance if the client has a separate theme selection. For Omarchy's automatically generated `omarchy.json` alias, install the same JPEG as `omarchy.jpg`. Run `node tests/check-t3code-theme.mjs` to check the palette and fallback contrast, `node tests/check-t3code-panel.mjs` (needs Chromium, as above) to render T3 0.1.13's right panel for every surface and layout, and its standalone pages, and sample their pixels, and `node tests/check-no-purple.mjs` to keep violet and magenta fills out of every shipped surface (ANSI magenta slots excepted).
 
+The daily T3 check compares the latest stable release with the last release verified in Desktop. It checks panel and route names, JSX nesting, and which element owns each paint class or theme hook. A wrapper that moves a header out of reach of Aurora’s selector triggers a new visual check.
+
+To compare two local T3 source trees, run `node tests/check-t3-surface-inventory.mjs <new-tree> <verified-tree>` with TypeScript 5.9.3 available to Node. The CI job installs the parser in a temporary directory and sets `NODE_PATH`. [CI commands](.github/workflows/t3-theme.yml)
+
 ## Desktop surfaces
 
 | Surface | Applied behavior |
