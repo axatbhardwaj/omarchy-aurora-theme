@@ -26,6 +26,21 @@ const changes = [
     before: '<div className="bg-background"><header className="@container/pr-header" /></div>',
     after: '<div className="bg-card"><header className="@container/pr-header" /></div>',
   },
+  {
+    component: "pullRequest/PullRequestsPage",
+    before: '<div className="flex bg-background"><header /></div>',
+    after: '<div className="flex md:bg-background"><header /></div>',
+  },
+  {
+    component: "workflows/WorkflowReferences",
+    before: '<div className="sticky bg-background" />',
+    after: '<div className="md:sticky bg-background" />',
+  },
+  {
+    component: "issue/IssueDetailPanel",
+    before: '(() => { const fade = "from-background"; return <div className={fade} />; })()',
+    after: '(() => { const fade = "hover:from-background"; return <div className={fade} />; })()',
+  },
 ];
 const copyEdit = {
   component: "WorkspacePageHeader",
@@ -49,7 +64,7 @@ try {
   assert.equal(result.status, 1, `Expected the inventory to reject the changed layouts.\n${result.stderr}`);
   const reported = [...result.stderr.matchAll(/in components\/([\w/]+)\./g)].map((match) => match[1]).sort();
   assert.deepEqual(reported, changes.map(({ component }) => component).sort(), result.stderr);
-  console.log("T3 inventory regression checks passed: moved hook, inserted wrapper, changed PR fill and copy-only control.");
+  console.log(`T3 inventory regression checks passed: ${changes.length} selector changes rejected and copy-only control accepted.`);
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }
