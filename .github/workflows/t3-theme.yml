@@ -4,6 +4,9 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -24,3 +27,31 @@ jobs:
           for check in tests/check-t3code*.mjs; do
             node "$check"
           done
+
+  upstream-surfaces:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Find the latest stable T3 release
+        id: upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api repos/pingdotgg/t3code/releases/latest --jq .tag_name)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v6
+        with:
+          repository: pingdotgg/t3code
+          ref: ${{ steps.upstream.outputs.tag }}
+          path: t3-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /apps/web/src/components/chat/RightPanelSurfaceContent.tsx
+            /apps/web/src/routes/
+      - name: Check coverage against the released panel and route inventory
+        run: node tests/check-t3-surface-inventory.mjs t3-source
