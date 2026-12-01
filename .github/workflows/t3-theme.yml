@@ -38,14 +38,17 @@ jobs:
       - name: Check coverage against the latest stable T3 release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERIFIED_T3_TAG: v0.1.13
         run: |
           set -euo pipefail
           tag=$(gh api repos/pingdotgg/t3code/releases/latest --jq .tag_name)
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          source_dir="$RUNNER_TEMP/t3-source"
-          mkdir -p "$source_dir"
-          curl -fsSL --retry 2 "https://codeload.github.com/pingdotgg/t3code/tar.gz/refs/tags/$tag" |
-            tar -xz --strip-components=1 -C "$source_dir" --wildcards \
-              '*/apps/web/src/routes/*' \
-              '*/apps/web/src/components/chat/RightPanelSurfaceContent.tsx'
-          node tests/check-t3-surface-inventory.mjs "$source_dir"
+          for ref in "$tag" "$VERIFIED_T3_TAG"; do
+            source_dir="$RUNNER_TEMP/t3-$ref"
+            if [[ -d "$source_dir" ]]; then continue; fi
+            mkdir -p "$source_dir"
+            curl -fsSL --retry 2 "https://codeload.github.com/pingdotgg/t3code/tar.gz/refs/tags/$ref" |
+              tar -xz --strip-components=1 -C "$source_dir" --wildcards \
+                '*/apps/web/src/routes/*' '*/apps/web/src/components/*'
+          done
+          node tests/check-t3-surface-inventory.mjs "$RUNNER_TEMP/t3-$tag" "$RUNNER_TEMP/t3-$VERIFIED_T3_TAG"
