@@ -9,7 +9,10 @@
 // ink stroke is only for text over the lake.
 // It also renders the standalone Issues, Pull requests and Workflows pages:
 // their page column, page header and Workflows' side pane show the lake once,
-// while other routes (thread, home, no active thread) stay as they were.
+// as does an issue opened beside a workflow run. Routes without a lake of
+// their own (home, welcome, no active thread, hosted, linked thread, prompt
+// links, empty or failed threads) show it once on SidebarInset, headerless or
+// not; the thread keeps only its conversation lake.
 // Markup is T3's (PanelLayoutControls, ThreadRouteView, route and surface
 // chunks); CSS is pinned from main-Bls2-oNF.css. Set T3_CSS=<main-*.css> to
 // render with a full T3 stylesheet instead, and CHROMIUM=<binary> if
@@ -90,7 +93,8 @@ const tile = (mode, html) => {
 // --- Standalone pages (/issues, /pull-requests, /workflows) ------------------
 // Probe names say what must show there: "lake", "canvas" (an untouched
 // route), or "own-fill" (a row, control or editor with its own fill).
-const inset = (html) => `<main data-slot="sidebar-inset" class="relative flex min-w-0 w-full flex-1 flex-col bg-background surface-grain h-dvh min-h-0 overflow-hidden overscroll-y-none">${html}</main>`;
+const inset = (html, attrs = "") => `<main data-slot="sidebar-inset"${attrs} class="relative flex min-w-0 w-full flex-1 flex-col bg-background surface-grain h-dvh min-h-0 overflow-hidden overscroll-y-none">${html}</main>`;
+const home = ' data-workspace-area="home" role="main"';
 // WorkspacePageHeader with T3's breadcrumb title.
 const pageHeader = (title, cls, want = "lake") => `<header class="flex h-[var(--workspace-topbar-height)]! min-h-[var(--workspace-topbar-height)]! max-h-[var(--workspace-topbar-height)]! shrink-0 items-center gap-3 pl-(--workspace-gutter-start) pr-(--workspace-gutter-end) ${cls}" data-probe="${want}:right"><nav aria-label="${title} breadcrumb"><ol class="m-0 flex min-w-0 list-none items-center gap-2 p-0 text-sm sm:gap-3"><li><h1 class="truncate"${want === "lake" ? ' data-glyphs="ink"' : ""}>${title}</h1></li></ol></nav></header>`;
 // WorkspacePageContainer inside the topbar-faded scroller.
@@ -98,11 +102,12 @@ const pageBody = (body) => `<div class="topbar-scroll-fade scrollbar-gutter-both
 const filters = `<div class="flex flex-wrap items-center gap-2"><input class="min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm" placeholder="Search" data-probe="own-fill:left"></div>`;
 const listRows = (meta) => `<div class="space-y-0.5"><div class="rounded-lg bg-accent"><div class="${meta} px-3 py-2.5" data-probe="own-fill:right">#7 Selected</div></div><div class="rounded-lg hover:bg-accent/60"><div class="${meta} px-3 py-2.5" data-glyphs="ink">#8 Other</div></div></div>`;
 const listSkeleton = `<div role="status" class="flex flex-col gap-3 motion-safe:animate-skeleton">${skeleton("h-5 w-3/4")}${skeleton("h-5 w-1/2")}</div>`;
-const pageEmpty = (title) => `<div data-slot="empty" class="flex min-w-0 flex-1 flex-col items-center justify-center gap-6 text-balance p-6 text-center md:p-12"><div data-slot="empty-header"><div data-slot="empty-title">${title}</div></div></div>`;
+const pageEmpty = (title, probe, actions = "") => `<div data-slot="empty" class="flex min-w-0 flex-1 flex-col items-center justify-center gap-6 text-balance p-6 text-center md:p-12"${probe ? ` data-probe="${probe}"` : ""}><div data-slot="empty-header"><div data-slot="empty-title"${probe ? ' data-glyphs="ink"' : ""}>${title}</div>${actions}</div></div>`;
 const issuesPage = (body, panel = "") => inset(`<div class="relative flex min-h-0 flex-1"><div class="@container/issue-list flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-background">${pageHeader("Issues", "relative bg-background")}${pageBody(body)}</div>${panel}</div>`);
 const pullRequestsPage = (body, panel = "") => inset(`<div class="relative flex min-h-0 flex-1"><div data-workspace-area="pull-requests" data-workspace-order="1" aria-label="Pull requests" role="region" tabindex="-1" class="@container/pr-list flex min-h-0 min-w-0 flex-col overflow-x-hidden bg-background flex-1">${pageHeader("Pull requests", "relative bg-background")}${pageBody(body)}</div>${panel}</div>`);
 // Workflows: the run column, and the labelled side pane beside a run.
-const sidePane = `<aside aria-label="Beside the run" class="min-h-0 w-full shrink-0 bg-background md:w-1/2 md:max-w-2xl md:border-s"><div class="flex h-full min-h-0 flex-col"><div class="flex h-(--workspace-topbar-height) shrink-0 items-center gap-1 border-b ps-2 pe-2" data-probe="lake:right"><div role="tablist" class="flex min-w-0 flex-1 gap-0.5 overflow-x-auto"><div class="flex max-w-56 min-w-0 shrink-0 items-center rounded-md text-xs bg-muted text-foreground">Agent</div></div></div><div role="tabpanel" class="flex min-h-0 flex-1 flex-col overflow-y-auto" data-probe="lake:left"><p class="p-3 text-xs text-muted-foreground" data-glyphs="ink">Transcript</p></div></div></aside>`;
+// WorkflowPane: its tabpanel holds a transcript or the issue itself.
+const sidePane = (tab = "Agent", body = `<p class="p-3 text-xs text-muted-foreground" data-glyphs="ink">Transcript</p>`) => `<aside aria-label="Beside the run" class="min-h-0 w-full shrink-0 bg-background md:w-1/2 md:max-w-2xl md:border-s"><div class="flex h-full min-h-0 flex-col"><div class="flex h-(--workspace-topbar-height) shrink-0 items-center gap-1 border-b ps-2 pe-2" data-probe="lake:right"><div role="tablist" class="flex min-w-0 flex-1 gap-0.5 overflow-x-auto"><div class="flex max-w-56 min-w-0 shrink-0 items-center rounded-md text-xs bg-muted text-foreground">${tab}</div></div></div><div role="tabpanel" class="flex min-h-0 flex-1 flex-col overflow-y-auto"${tab === "Agent" ? ' data-probe="lake:left"' : ""}>${body}</div></div></aside>`;
 const workflowsPage = (body, pane = "") => inset(`<div class="flex min-h-0 min-w-0 flex-1"><div class="min-h-0 min-w-0 flex-1 flex-col bg-background ${pane ? "hidden md:flex" : "flex"}">${pageHeader("Workflows", "border-b")}${body}</div>${pane}</div>`);
 const runs = `<div class="flex min-h-0 flex-1 flex-col overflow-y-auto" data-probe="lake:left"><ul class="space-y-2 p-2 pb-1"><li class="rounded-lg bg-accent"><div class="flex w-full items-center gap-2 px-3 py-2.5" data-probe="own-fill:right">Run 1</div></li></ul></div>`;
 const editor = `<div class="flex min-h-0 flex-1 flex-col"><div class="min-h-0 flex-1 overflow-auto" data-probe="own-fill:left">${code}</div></div>`;
@@ -114,14 +119,24 @@ const pages = {
   "issues-empty": issuesPage(filters + pageEmpty("No issues under these filters.")),
   "pull-requests": pullRequestsPage(filters + listRows("@container/pr-row-meta"), pagePanel(surfaces["pull-request"].html)),
   "pull-requests-empty": pullRequestsPage(filters + pageEmpty("No pull requests")),
-  "workflows-runs": workflowsPage(runs, sidePane),
+  "workflows-runs": workflowsPage(runs, sidePane()),
+  // WorkflowReferencePanel renders IssueDetailPanel outside the panel shell.
+  "workflows-issue": workflowsPage(runs, sidePane("#7", issue(false))),
   "workflows-empty": workflowsPage(`<div class="flex min-h-0 flex-1 items-center justify-center p-6" data-probe="lake:left">${pageEmpty("Workflows are off")}</div>`),
   "workflows-editor": workflowsPage(editor),
-  // Untouched routes: the thread keeps its one conversation lake and its
-  // terminal drawer; home and the no-active-thread page keep T3's canvas.
+  // Routes with no lake of their own: SidebarInset carries it, once.
+  home: inset(`<div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-background">${pageEmpty("What should we work on?", "lake:left")}</div>`, home),
+  welcome: inset(`<div class="flex min-h-0 min-w-0 flex-1 flex-col bg-background">${pageHeader("", "drag-region")}<div class="min-h-0 flex-1 overflow-y-auto scrollbar-gutter-both" data-probe="lake:left"><div class="mx-auto flex min-h-full w-full max-w-3xl flex-col px-6 pt-12 pb-8"><h1 class="text-2xl font-semibold text-foreground" data-glyphs="ink">Welcome to T3 Code</h1></div></div></div>`, home),
+  "home-error": inset(pageHeader("", "drag-region") + pageEmpty("Couldn’t start a new thread", "lake:left"), home),
+  "no-active-thread": inset(`<div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-background">${pageHeader("No active thread", "border-b border-border")}<div class="flex-1" data-probe="lake:left"></div></div>`),
+  "hosted-empty": inset(`<div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-background">${pageHeader("T3 Code", "border-b border-border")}${pageEmpty("Connect an environment", "lake:left")}</div>`),
+  "linked-thread": inset(`<div data-chat-canvas="" class="flex h-full min-h-0 flex-col">${pageHeader("Thread on vps", "relative bg-background")}<div class="chat-composer-lane min-h-0 flex-1 overflow-y-auto py-3" data-probe="lake:left"><p class="text-sm text-muted-foreground" data-glyphs="ink">Reading from vps…</p>${code}</div></div>`),
+  "prompt-link": inset(pageHeader("", "drag-region") + pageEmpty("You don't have a/b", "lake:left", `<button class="h-8 border border-primary bg-primary px-2 text-primary-foreground" data-probe="own-fill:left">Clone a/b</button>`)),
+  "link-error": inset(pageEmpty("Could not open the link", "lake:left")),
+  "thread-unreachable": inset(pageEmpty("Thread unavailable", "lake:left")),
+  "thread-loading": inset("", ' data-probe="lake:left"'),
+  // The thread keeps only its conversation lake and its terminal drawer.
   thread: inset(`<div class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background"><div class="flex min-h-0 min-w-0 flex-col overflow-x-hidden flex-1" data-chat-column=""><header data-chat-header="" class="relative bg-background flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center" data-probe="lake:right">Thread</header><div data-workspace-area="conversation" class="relative flex min-h-0 flex-1 flex-col bg-background" data-probe="lake:left"></div></div><aside data-thread-terminal-drawer="" data-terminal-owner="drawer" data-workspace-area="terminal" aria-label="Terminal" class="relative flex min-w-0 flex-col overflow-hidden bg-background shrink-0 border-s" style="width:160px" data-probe="canvas:right"></aside></div>`),
-  "no-active-thread": inset(`<div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-background">${pageHeader("No active thread", "border-b border-border", "canvas")}<div class="flex-1" data-probe="canvas:left"></div></div>`),
-  home: `<main data-slot="sidebar-inset" data-workspace-area="home" class="relative flex min-w-0 w-full flex-1 flex-col bg-background surface-grain"><div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-background" data-probe="canvas:left"></div></main>`,
 };
 
 const [tileW, tileH, cols] = [760, 440, 4];
@@ -132,7 +147,7 @@ const gridRows = Math.ceil(Math.max(names.length, pageNames.length) / cols);
 // backdrop blurs otherwise mix pixels across tiles in this one big page.
 const doc = (tiles) => `<!doctype html><html data-theme-id="aurora" class="dark" style="${htmlVars}">
 <head><meta charset="utf-8"><style>${t3Css}</style><style id="aurora">${theme.css}</style>
-<style>body{margin:0}.tile{position:absolute;display:flex;overflow:hidden;transform:translateZ(0);filter:opacity(1);width:${tileW}px;height:${tileH}px}</style></head>
+<style>body{margin:0}.tile{position:absolute;display:flex;overflow:hidden;transform:translateZ(0);filter:opacity(1);width:${tileW}px;height:${tileH}px}.tile>main{max-height:100%}</style></head>
 <body>${tiles.map(([name, html], i) => `<div class="tile" data-tile="${name}" style="left:${(i % cols) * tileW}px;top:${Math.floor(i / cols) * tileH}px">${html}</div>`).join("")}
 <pre id="result" hidden>pending</pre>
 <script>
@@ -150,7 +165,10 @@ for (const el of document.querySelectorAll("[data-probe]")) {
   if (r.width < 12 || r.height < 4) { probes.push({ tile, name, error: "collapsed" }); continue; }
   const x = Math.round(edge.includes("left") ? r.left + 6 : r.right - 6);
   const y = Math.round(edge.includes("bottom") ? r.bottom - 1 : r.top + Math.min(r.height / 2, 40));
-  probes.push({ tile, name, x, y, layers: lakeLayers(document.elementFromPoint(x, y)) });
+  const hit = document.elementFromPoint(x, y);
+  // A probe below its tile's fold would sample the next tile.
+  if (hit?.closest("[data-tile]")?.dataset.tile !== tile) { probes.push({ tile, name, folded: true }); continue; }
+  probes.push({ tile, name, x, y, layers: lakeLayers(hit) });
 }
 const composers = [...document.querySelectorAll("[data-composer-probe]")].map((el) => ({
   tile: el.closest("[data-tile]").dataset.tile,
@@ -231,6 +249,8 @@ const css = theme.css.replace(/\/\*[\s\S]*?\*\//g, "");
 const crest = css.match(/--aurora-crest:\s*linear-gradient\((#[0-9a-f]{6}),/i)?.[1];
 const alpha = (name) => Number(css.match(new RegExp(`--aurora-${name}:\\s*linear-gradient\\(rgb\\(10 16 13 \\/ (\\d+)%\\)`))?.[1]) / 100;
 const failures = [];
+// Probes below a tile's fold are not sampled; every tile still needs one that is.
+const folded = [];
 if (!crest || !(alpha("pane") > 0)) throw new Error("cannot derive the lake from --aurora-crest and --aurora-pane");
 const lake = over(ink, alpha("pane"), over(ink, alpha("glass") || 0, hex(crest)));
 const canvas = hex(c.canvas);
@@ -242,6 +262,7 @@ for (const mode of modes) {
   const seen = new Set();
   for (const p of probes) {
     const where = `${mode} ${p.tile} ${p.name}`;
+    if (p.folded) { folded.push(where); continue; }
     seen.add(p.tile);
     if (p.error) { failures.push(`${where}: ${p.error}`); continue; }
     const got = shot.at(p.x, p.y);
@@ -263,7 +284,7 @@ for (const mode of modes) {
     }
     if (want === lake && p.layers !== 1) failures.push(`${where}: ${p.layers} lake layers paint here, want exactly 1`);
   }
-  for (const name of names) if (!seen.has(name)) failures.push(`${mode} ${name}: no probes rendered`);
+  for (const name of names) if (!seen.has(name)) failures.push(`${mode} ${name}: no probes sampled`);
   // Read-only and writable comment boxes keep the same Aurora composer glass.
   const fills = new Set(composers.map((x) => x.background));
   if (composers.length !== 2 || !composers.some((x) => x.disabled) || fills.size !== 1 || ![...fills][0].startsWith("rgba(10, 16, 13")) {
@@ -277,10 +298,16 @@ for (const mode of modes) {
   const seen = new Set();
   for (const p of probes) {
     const where = `page ${p.tile} ${p.name}`;
+    if (p.folded) { folded.push(where); continue; }
     seen.add(p.tile);
     if (p.error) { failures.push(`${where}: ${p.error}`); continue; }
     const got = shot.at(p.x, p.y);
-    if (p.name === "lake" && !(near(got, lake, 4) && p.layers === 1)) {
+    // An issue beside a workflow run: the same section header and fade as in the panel.
+    if (["section-header", "activity-header"].includes(p.name) && !near(got, over(ink, 0.3, lake), 4)) {
+      failures.push(`${where}: ${hexOf(got)} at ${p.x},${p.y} should show the section header's lake ink ${hexOf(over(ink, 0.3, lake))}`);
+    } else if (p.name === "fade" && (near(got, canvas, 3) || !(got[1] < lake[1] - 4 && got[1] > canvas[1] + 2))) {
+      failures.push(`${where}: collapsed-comment fade ends in ${hexOf(got)}, not lake ink over ${hexOf(lake)}`);
+    } else if (["lake", "section-body"].includes(p.name) && !(near(got, lake, 4) && p.layers === 1)) {
       failures.push(`${where}: ${hexOf(got)} at ${p.x},${p.y} with ${p.layers} lake layer(s) should show the lake ${hexOf(lake)} once`);
     } else if (p.name === "canvas" && !(near(got, canvas, 4) && p.layers === 0)) {
       failures.push(`${where}: ${hexOf(got)} at ${p.x},${p.y} should keep T3's canvas ${hexOf(canvas)}, untouched`);
@@ -288,7 +315,7 @@ for (const mode of modes) {
       failures.push(`${where}: ${hexOf(got)} at ${p.x},${p.y} lost its own fill to the lake`);
     }
   }
-  for (const name of pageNames) if (!seen.has(name)) failures.push(`page ${name}: no probes rendered`);
+  for (const name of pageNames) if (!seen.has(name)) failures.push(`page ${name}: no probes sampled`);
 }
 
 for (const [layout, { glyphs = [] }] of Object.entries(renders)) {
@@ -307,4 +334,4 @@ if (failures.length > 0) {
   for (const f of failures) console.error(`  ${f}`);
   process.exit(1);
 }
-console.log(`t3code.json panel: ok (${names.length} surfaces x ${modes.length} layouts, ${pageNames.length} pages)`);
+console.log(`t3code.json panel: ok (${names.length} surfaces x ${modes.length} layouts, ${pageNames.length} pages${folded.length ? `; below the fold: ${folded.join(", ")}` : ""})`);
