@@ -2,6 +2,7 @@
 // Pass the last natively verified T3 tree as a second argument to detect
 // changed background utilities and theme hooks on existing reading surfaces.
 import { readFileSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 
 const sourceRoot = process.argv[2];
@@ -45,24 +46,23 @@ check("route families", routes, reviewedRoutes);
 
 const verifiedRoot = process.argv[3];
 if (verifiedRoot) {
-  // A new opaque wrapper can hide the lake without adding a route or panel.
-  // Compare paint-related tokens, including their counts. Changes in text,
-  // other props, and formatting do not need another visual qualification.
+  // Parse upstream TSX as data. A wrapper or a moved hook can break a child
+  // selector even when the file contains exactly the same colors and classes.
+  const ts = createRequire(import.meta.url)("typescript");
   // Paths under apps/web/src. SidebarInset hosts and the shells it carries
   // the lake for are here too: a fill added there would hide that lake.
   const components = [
-    "components/preview/PreviewPanelShell", "components/RightPanelTabs", "components/WorkspacePageHeader",
+    "components/preview/PreviewPanelShell", "components/chat/RightPanelSurfaceContent", "components/RightPanelTabs", "components/WorkspacePageHeader",
     "components/issue/IssueDetailPanel", "components/issue/IssueDetailGhost", "components/issue/IssueCommentComposer", "components/issue/IssuesPage",
-    "components/pullRequest/PullRequestsPage", "components/pullRequest/PullRequestSummaryTab", "components/pullRequest/PullRequestCommentBody",
+    "components/pullRequest/PullRequestsPage", "components/pullRequest/PullRequestDetailPanel", "components/pullRequest/PullRequestSummaryTab", "components/pullRequest/PullRequestCommentBody",
     "components/workflows/WorkflowsPage", "components/workflows/WorkflowPane", "components/workflows/WorkflowReferences",
     "components/ui/sidebar", "components/ThreadRouteView", "components/NoProjectsHero", "components/NoActiveThreadState",
     "components/HostedEmptyState", "components/onboarding/WelcomePage", "components/promptLinks/NewThreadLinkView",
     "components/chat/LinkedThreadPage", "components/chat/LinkedThreadPane",
     "routes/_chat", "routes/_chat.index", "routes/_chat.new",
   ];
-  function paintTokens(root, component) {
-    const file = join(root, "apps/web/src", component + ".tsx");
-    const code = readFileSync(file, "utf8")
+  function paintTokens(source) {
+    const code = source
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/^\s*\/\/.*$/gm, "");
     const patterns = [
@@ -75,13 +75,50 @@ if (verifiedRoot) {
       /\bdata-slot="sidebar-inset"/g,
       /\bworkspaceAreaProps\(\s*"[\w-]+"/g,
       /\bdata-chat-(?:canvas|header|column)\b/g,
+      /\bsticky\b/g,
     ];
     const tokens = patterns.flatMap((pattern) => code.match(pattern) ?? []);
-    return tokens.map((token) => token.replace(/\s+/g, "")).sort().join("\n");
+    return tokens.map((token) => token.replace(/\s+/g, "")).sort();
+  }
+  function paintStructure(root, component) {
+    const path = join(root, "apps/web/src", component + ".tsx");
+    const code = readFileSync(path, "utf8");
+    const file = ts.createSourceFile(path, code, ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX);
+    if (file.parseDiagnostics.length) throw new Error(`Cannot parse upstream layout in ${component}`);
+    const structure = [];
+    function visit(node) {
+      if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+        const attrs = node.attributes;
+        const hooks = [];
+        for (const attr of attrs.properties) {
+          // A spread can carry workspaceAreaProps or forward the caller's slot.
+          if (ts.isJsxSpreadAttribute(attr)) {
+            hooks.push("..." + attr.expression.getText(file).replace(/\s+/g, ""));
+            continue;
+          }
+          const name = attr.name.getText(file);
+          if (name.startsWith("data-")) {
+            const value = attr.initializer;
+            const hook = value && ts.isStringLiteral(value) ? value.text : value?.getText(file).replace(/\s+/g, "");
+            hooks.push(`${name}=${hook ?? ""}`);
+          }
+        }
+        const kind = ts.isJsxOpeningElement(node) ? "open" : "leaf";
+        // A later spread can override an earlier data attribute.
+        if (!attrs.properties.some(ts.isJsxSpreadAttribute)) hooks.sort();
+        structure.push([kind, node.tagName.getText(file), paintTokens(attrs.getText(file)), hooks]);
+      } else if (ts.isJsxClosingElement(node)) {
+        structure.push(["close", node.tagName.getText(file)]);
+      }
+      ts.forEachChild(node, visit);
+    }
+    visit(file);
+    // Include paint supplied outside JSX, such as a class constant.
+    return JSON.stringify([structure, paintTokens(code)]);
   }
   for (const component of components) {
-    if (paintTokens(sourceRoot, component) !== paintTokens(verifiedRoot, component)) {
-      console.error(`T3 changed background styles or theme hooks in ${component}. Re-run its native paint check and update the verified reference.`);
+    if (paintStructure(sourceRoot, component) !== paintStructure(verifiedRoot, component)) {
+      console.error(`T3 changed workspace markup, background styles or theme hooks in ${component}. Re-run its native paint check and update the verified reference.`);
       process.exitCode = 1;
     }
   }
