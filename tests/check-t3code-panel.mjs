@@ -139,7 +139,8 @@ const pages = {
   thread: inset(`<div class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background"><div class="flex min-h-0 min-w-0 flex-col overflow-x-hidden flex-1" data-chat-column=""><header data-chat-header="" class="relative bg-background flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center" data-probe="lake:right">Thread</header><div data-workspace-area="conversation" class="relative flex min-h-0 flex-1 flex-col bg-background" data-probe="lake:left"></div></div><aside data-thread-terminal-drawer="" data-terminal-owner="drawer" data-workspace-area="terminal" aria-label="Terminal" class="relative flex min-w-0 flex-col overflow-hidden bg-background shrink-0 border-s" style="width:160px" data-probe="canvas:right"></aside></div>`),
 };
 
-const [tileW, tileH, cols] = [760, 440, 4];
+// Leave space for the Activity body below a collapsed issue description.
+const [tileW, tileH, cols] = [760, 640, 4];
 const names = Object.keys(surfaces);
 const pageNames = Object.keys(pages);
 const gridRows = Math.ceil(Math.max(names.length, pageNames.length) / cols);
@@ -166,8 +167,8 @@ for (const el of document.querySelectorAll("[data-probe]")) {
   const x = Math.round(edge.includes("left") ? r.left + 6 : r.right - 6);
   const y = Math.round(edge.includes("bottom") ? r.bottom - 1 : r.top + Math.min(r.height / 2, 40));
   const hit = document.elementFromPoint(x, y);
-  // A probe below its tile's fold would sample the next tile.
-  if (hit?.closest("[data-tile]")?.dataset.tile !== tile) { probes.push({ tile, name, folded: true }); continue; }
+  // Every promised sample must fit inside the fixture that owns it.
+  if (hit?.closest("[data-tile]")?.dataset.tile !== tile) { probes.push({ tile, name, error: "sample falls outside its tile" }); continue; }
   probes.push({ tile, name, x, y, layers: lakeLayers(hit) });
 }
 const composers = [...document.querySelectorAll("[data-composer-probe]")].map((el) => ({
@@ -223,6 +224,8 @@ const renders = {};
 try {
   const size = `--window-size=${cols * tileW},${gridRows * tileH}`;
   const chromium = (...args) => execFileSync(process.env.CHROMIUM ?? "chromium", [
+    // Sample the loading skeleton at rest for both DOM and screenshot runs.
+    "--force-prefers-reduced-motion",
     "--headless=new", "--no-sandbox", "--disable-gpu", "--disable-background-networking", "--hide-scrollbars",
     `--user-data-dir=${join(dir, "profile")}`, "--virtual-time-budget=3000", size, ...args,
   ], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 60_000 });
@@ -249,8 +252,6 @@ const css = theme.css.replace(/\/\*[\s\S]*?\*\//g, "");
 const crest = css.match(/--aurora-crest:\s*linear-gradient\((#[0-9a-f]{6}),/i)?.[1];
 const alpha = (name) => Number(css.match(new RegExp(`--aurora-${name}:\\s*linear-gradient\\(rgb\\(10 16 13 \\/ (\\d+)%\\)`))?.[1]) / 100;
 const failures = [];
-// Probes below a tile's fold are not sampled; every tile still needs one that is.
-const folded = [];
 if (!crest || !(alpha("pane") > 0)) throw new Error("cannot derive the lake from --aurora-crest and --aurora-pane");
 const lake = over(ink, alpha("pane"), over(ink, alpha("glass") || 0, hex(crest)));
 const canvas = hex(c.canvas);
@@ -262,7 +263,6 @@ for (const mode of modes) {
   const seen = new Set();
   for (const p of probes) {
     const where = `${mode} ${p.tile} ${p.name}`;
-    if (p.folded) { folded.push(where); continue; }
     seen.add(p.tile);
     if (p.error) { failures.push(`${where}: ${p.error}`); continue; }
     const got = shot.at(p.x, p.y);
@@ -298,7 +298,6 @@ for (const mode of modes) {
   const seen = new Set();
   for (const p of probes) {
     const where = `page ${p.tile} ${p.name}`;
-    if (p.folded) { folded.push(where); continue; }
     seen.add(p.tile);
     if (p.error) { failures.push(`${where}: ${p.error}`); continue; }
     const got = shot.at(p.x, p.y);
@@ -334,4 +333,4 @@ if (failures.length > 0) {
   for (const f of failures) console.error(`  ${f}`);
   process.exit(1);
 }
-console.log(`t3code.json panel: ok (${names.length} surfaces x ${modes.length} layouts, ${pageNames.length} pages${folded.length ? `; below the fold: ${folded.join(", ")}` : ""})`);
+console.log(`t3code.json panel: ok (${names.length} surfaces x ${modes.length} layouts, ${pageNames.length} pages)`);
