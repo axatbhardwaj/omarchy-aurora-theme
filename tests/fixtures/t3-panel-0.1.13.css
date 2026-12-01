@@ -1,12 +1,16 @@
-/* T3 Code v0.1.13 main-Bls2-oNF.css. Pinned layout and color rules for the panel render test. */
+/* T3 Code v0.1.13 main-Bls2-oNF.css. Pinned layout and color rules for the panel and page render test. */
 @layer properties,theme,base,clerk,components,utilities;
-@layer theme{:root,:host{--font-sans:-apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif;--color-blue-700:oklch(48.8% .243 264.376);--color-zinc-50:oklch(98.5% 0 none);--color-zinc-200:oklch(92% .004 286.32);--color-zinc-500:oklch(55.2% .016 285.938);--color-zinc-900:oklch(21% .006 285.885);--color-white:#fff;--spacing:.25rem;--container-xs:20rem;--text-xs:.75rem;--text-xs--line-height:calc(1 / .75);--text-sm:.875rem;--text-sm--line-height:calc(1.25 / .875);--text-base:1rem;--text-base--line-height:calc(1.5 / 1);--font-weight-medium:500;--font-weight-semibold:600;--leading-snug:1.375;--blur-xs:4px;--color-zinc-25:oklch(99.2% 0 0)}}
+@layer theme{:root,:host{--font-sans:-apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif;--color-blue-700:oklch(48.8% .243 264.376);--color-zinc-50:oklch(98.5% 0 none);--color-zinc-100:oklch(96.7% .001 286.375);--color-zinc-200:oklch(92% .004 286.32);--color-zinc-300:oklch(87.1% .006 286.286);--color-zinc-500:oklch(55.2% .016 285.938);--color-zinc-900:oklch(21% .006 285.885);--color-white:#fff;--spacing:.25rem;--container-xs:20rem;--container-2xl:42rem;--container-6xl:72rem;--text-xs:.75rem;--text-xs--line-height:calc(1 / .75);--text-sm:.875rem;--text-sm--line-height:calc(1.25 / .875);--text-base:1rem;--text-base--line-height:calc(1.5 / 1);--font-weight-medium:500;--font-weight-semibold:600;--leading-snug:1.375;--blur-xs:4px;--color-zinc-25:oklch(99.2% 0 0)}}
 @layer base{*,:after,:before,::backdrop{box-sizing:border-box;border:0 solid;margin:0;padding:0}}
 @layer base{button,input,select,optgroup,textarea{font:inherit;font-feature-settings:inherit;font-variation-settings:inherit;letter-spacing:inherit;color:inherit;opacity:1;background-color:#0000;border-radius:0}}
 @layer base{*,:before,:after{outline-offset:-2px}}
 @layer base{html,body{background-color:var(--app-chrome-background)}}
 @layer base{body{color:var(--contrast-foreground);position:relative}}
+@layer utilities{.\@container\/issue-list{container:issue-list/inline-size}}
+@layer utilities{.\@container\/issue-row-meta{container:issue-row-meta/inline-size}}
 @layer utilities{.\@container\/pr-header{container:pr-header/inline-size}}
+@layer utilities{.\@container\/pr-list{container:pr-list/inline-size}}
+@layer utilities{.\@container\/pr-row-meta{container:pr-row-meta/inline-size}}
 @layer utilities{.pointer-events-auto{pointer-events:auto}}
 @layer utilities{.pointer-events-none{pointer-events:none}}
 @layer utilities{.absolute{position:absolute}}
@@ -20,28 +24,47 @@
 @layer utilities{.z-\(--z-sheet\){z-index:var(--z-sheet)}}
 @layer utilities{.z-10{z-index:10}}
 @layer utilities{.col-start-2{grid-column-start:2}}
+@layer utilities{.m-0{margin:0}}
+@layer utilities{.mx-auto{margin-inline:auto}}
+@layer utilities{.mt-auto{margin-top:auto}}
 @layer utilities{.mb-3{margin-bottom:calc(var(--spacing) * 3)}}
 @layer utilities{.block{display:block}}
 @layer utilities{.flex{display:flex}}
 @layer utilities{.grid{display:grid}}
+@layer utilities{.hidden{display:none}}
+@layer utilities{.inline{display:inline}}
 @layer utilities{.field-sizing-content{field-sizing:content}}
+@layer utilities{.size-4{width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}
+@layer utilities{.h-\(--workspace-topbar-height\){height:var(--workspace-topbar-height)}}
 @layer utilities{.h-3{height:calc(var(--spacing) * 3)}}
+@layer utilities{.h-5{height:calc(var(--spacing) * 5)}}
 @layer utilities{.h-6{height:calc(var(--spacing) * 6)}}
 @layer utilities{.h-7{height:calc(var(--spacing) * 7)}}
 @layer utilities{.h-9{height:calc(var(--spacing) * 9)}}
 @layer utilities{.h-10{height:calc(var(--spacing) * 10)}}
 @layer utilities{.h-\[var\(--workspace-topbar-height\)\]{height:var(--workspace-topbar-height)}}
+@layer utilities{.h-\[var\(--workspace-topbar-height\)\]\!{height:var(--workspace-topbar-height)!important}}
+@layer utilities{.h-dvh{height:100dvh}}
 @layer utilities{.h-full{height:100%}}
 @layer utilities{.max-h-64{max-height:calc(var(--spacing) * 64)}}
 @layer utilities{.max-h-\[240px\]{max-height:240px}}
+@layer utilities{.max-h-\[var\(--workspace-topbar-height\)\]\!{max-height:var(--workspace-topbar-height)!important}}
 @layer utilities{.max-h-full{max-height:100%}}
 @layer utilities{.min-h-0{min-height:0}}
 @layer utilities{.min-h-10{min-height:calc(var(--spacing) * 10)}}
 @layer utilities{.min-h-\[2lh\]{min-height:2lh}}
 @layer utilities{.min-h-\[var\(--workspace-topbar-height\)\]{min-height:var(--workspace-topbar-height)}}
+@layer utilities{.min-h-\[var\(--workspace-topbar-height\)\]\!{min-height:var(--workspace-topbar-height)!important}}
+@layer utilities{.min-h-full{min-height:100%}}
+@layer utilities{.w-1\/2{width:50%}}
+@layer utilities{.w-3\/4{width:75%}}
+@layer utilities{.w-12{width:calc(var(--spacing) * 12)}}
+@layer utilities{.w-24{width:calc(var(--spacing) * 24)}}
 @layer utilities{.w-full{width:100%}}
 @layer utilities{.w-max{width:max-content}}
+@layer utilities{.max-w-6xl{max-width:var(--container-6xl)}}
 @layer utilities{.max-w-36{max-width:calc(var(--spacing) * 36)}}
+@layer utilities{.max-w-56{max-width:calc(var(--spacing) * 56)}}
 @layer utilities{.max-w-\[28rem\]{max-width:28rem}}
 @layer utilities{.max-w-full{max-width:100%}}
 @layer utilities{.max-w-xs{max-width:var(--container-xs)}}
@@ -53,6 +76,7 @@
 @layer utilities{.cursor-pointer{cursor:pointer}}
 @layer utilities{.resize-none{resize:none}}
 @layer utilities{.scrollbar-gutter-both{scrollbar-gutter:stable both-edges}}
+@layer utilities{.list-none{list-style-type:none}}
 @layer utilities{.flex-col{flex-direction:column}}
 @layer utilities{.flex-wrap{flex-wrap:wrap}}
 @layer utilities{.items-center{align-items:center}}
@@ -68,13 +92,20 @@
 @layer utilities{.gap-3{gap:calc(var(--spacing) * 3)}}
 @layer utilities{.gap-4{gap:calc(var(--spacing) * 4)}}
 @layer utilities{.gap-6{gap:calc(var(--spacing) * 6)}}
+@layer utilities{:where(.space-y-0\.5>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * .5) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * .5) * calc(1 - var(--tw-space-y-reverse)))}}
+@layer utilities{:where(.space-y-2>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 2) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 2) * calc(1 - var(--tw-space-y-reverse)))}}
 @layer utilities{.gap-x-2{column-gap:calc(var(--spacing) * 2)}}
 @layer utilities{.self-stretch{align-self:stretch}}
 @layer utilities{.truncate{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}}
+@layer utilities{.overflow-auto{overflow:auto}}
 @layer utilities{.overflow-hidden{overflow:hidden}}
+@layer utilities{.overflow-x-auto{overflow-x:auto}}
+@layer utilities{.overflow-x-hidden{overflow-x:hidden}}
 @layer utilities{.overflow-y-auto{overflow-y:auto}}
 @layer utilities{.overscroll-contain{overscroll-behavior:contain}}
+@layer utilities{.overscroll-y-none{overscroll-behavior-y:none}}
 @layer utilities{.rounded{border-radius:.25rem}}
+@layer utilities{.rounded-full{border-radius:2147483647px}}
 @layer utilities{.rounded-lg{border-radius:var(--radius)}}
 @layer utilities{.rounded-md{border-radius:calc(var(--radius) - 2px)}}
 @layer utilities{.border{border-style:var(--tw-border-style);border-width:1px}}
@@ -87,9 +118,12 @@
 @layer utilities{@supports (color:color-mix(in lab, red, red)){.border-border\/60{border-color:color-mix(in oklab, var(--contrast-border) 60%, transparent)}}}
 @layer utilities{.border-border\/70{border-color:var(--contrast-border)}}
 @layer utilities{@supports (color:color-mix(in lab, red, red)){.border-border\/70{border-color:color-mix(in oklab, var(--contrast-border) 70%, transparent)}}}
+@layer utilities{.border-input{border-color:var(--contrast-input)}}
+@layer utilities{.bg-accent{background-color:var(--accent)}}
 @layer utilities{.bg-background,.bg-background\/40{background-color:var(--background)}}
 @layer utilities{.bg-background\/60{background-color:var(--background)}}
 @layer utilities{@supports (color:color-mix(in lab, red, red)){.bg-background\/60{background-color:color-mix(in oklab, var(--background) 60%, transparent)}}}
+@layer utilities{.bg-muted{background-color:var(--muted)}}
 @layer utilities{.bg-muted-foreground,.bg-muted-foreground\/15{background-color:var(--contrast-muted-foreground)}}
 @layer utilities{@supports (color:color-mix(in lab, red, red)){.bg-muted-foreground\/15{background-color:color-mix(in oklab, var(--contrast-muted-foreground) 15%, transparent)}}}
 @layer utilities{.bg-muted\/30{background-color:var(--muted)}}
@@ -99,22 +133,32 @@
 @layer utilities{.bg-popover,.bg-popover\/90{background-color:var(--popover)}}
 @layer utilities{.bg-transparent{background-color:#0000}}
 @layer utilities{.bg-gradient-to-t{--tw-gradient-position:to top in oklab;background-image:linear-gradient(var(--tw-gradient-stops))}}
+@layer utilities{.surface-grain{background-image:var(--surface-grain);background-repeat:repeat;background-size:var(--surface-grain-size)}}
 @layer utilities{.from-background{--tw-gradient-from:var(--background);--tw-gradient-stops:var(--tw-gradient-via-stops,var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position))}}
 @layer utilities{.to-transparent{--tw-gradient-to:transparent;--tw-gradient-stops:var(--tw-gradient-via-stops,var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position))}}
+@layer utilities{.topbar-scroll-fade{-webkit-mask-image:linear-gradient(#0000 0%,#0000001a 10%,#0000004d 24%,#00000094 42%,#000000d1 62%,#000000f5 82%,#000 100%),linear-gradient(#000,#000),linear-gradient(#000,#000);-webkit-mask-position:top,bottom,100%;-webkit-mask-repeat:no-repeat;-webkit-mask-size:100% calc(var(--workspace-titlebar-scroll-fade-height) + 1px), 100% calc(100% - var(--workspace-titlebar-scroll-fade-height)), var(--app-scrollbar-width) 100%;mask-image:linear-gradient(#0000 0%,#0000001a 10%,#0000004d 24%,#00000094 42%,#000000d1 62%,#000000f5 82%,#000 100%),linear-gradient(#000,#000),linear-gradient(#000,#000);-webkit-mask-position:top,bottom,100%;mask-position:top,bottom,100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% calc(var(--workspace-titlebar-scroll-fade-height) + 1px), 100% calc(100% - var(--workspace-titlebar-scroll-fade-height)), var(--app-scrollbar-width) 100%;-webkit-mask-size:100% calc(var(--workspace-titlebar-scroll-fade-height) + 1px), 100% calc(100% - var(--workspace-titlebar-scroll-fade-height)), var(--app-scrollbar-width) 100%;-webkit-mask-size:100% calc(var(--workspace-titlebar-scroll-fade-height) + 1px), 100% calc(100% - var(--workspace-titlebar-scroll-fade-height)), var(--app-scrollbar-width) 100%;mask-size:100% calc(var(--workspace-titlebar-scroll-fade-height) + 1px), 100% calc(100% - var(--workspace-titlebar-scroll-fade-height)), var(--app-scrollbar-width) 100%}}
+@layer utilities{.p-0{padding:0}}
 @layer utilities{.p-1\.5{padding:calc(var(--spacing) * 1.5)}}
+@layer utilities{.p-2{padding:calc(var(--spacing) * 2)}}
 @layer utilities{.p-3{padding:calc(var(--spacing) * 3)}}
 @layer utilities{.p-6{padding:calc(var(--spacing) * 6)}}
 @layer utilities{.px-2{padding-inline:calc(var(--spacing) * 2)}}
 @layer utilities{.px-3{padding-inline:calc(var(--spacing) * 3)}}
 @layer utilities{.px-3\.5{padding-inline:calc(var(--spacing) * 3.5)}}
 @layer utilities{.px-4{padding-inline:calc(var(--spacing) * 4)}}
+@layer utilities{.px-5{padding-inline:calc(var(--spacing) * 5)}}
 @layer utilities{.px-6{padding-inline:calc(var(--spacing) * 6)}}
 @layer utilities{.py-1\.5{padding-block:calc(var(--spacing) * 1.5)}}
 @layer utilities{.py-2{padding-block:calc(var(--spacing) * 2)}}
+@layer utilities{.py-2\.5{padding-block:calc(var(--spacing) * 2.5)}}
 @layer utilities{.py-3{padding-block:calc(var(--spacing) * 3)}}
 @layer utilities{.py-6{padding-block:calc(var(--spacing) * 6)}}
+@layer utilities{.ps-2{padding-inline-start:calc(var(--spacing) * 2)}}
+@layer utilities{.pe-2{padding-inline-end:calc(var(--spacing) * 2)}}
 @layer utilities{.pt-2\.5{padding-top:calc(var(--spacing) * 2.5)}}
 @layer utilities{.pt-3{padding-top:calc(var(--spacing) * 3)}}
+@layer utilities{.pt-6{padding-top:calc(var(--spacing) * 6)}}
+@layer utilities{.pr-\(--workspace-gutter-end\){padding-right:var(--workspace-gutter-end)}}
 @layer utilities{.pr-1{padding-right:var(--spacing)}}
 @layer utilities{.pr-2{padding-right:calc(var(--spacing) * 2)}}
 @layer utilities{.pr-3{padding-right:calc(var(--spacing) * 3)}}
@@ -122,6 +166,8 @@
 @layer utilities{.pr-28{padding-right:calc(var(--spacing) * 28)}}
 @layer utilities{.pb-1{padding-bottom:var(--spacing)}}
 @layer utilities{.pb-4{padding-bottom:calc(var(--spacing) * 4)}}
+@layer utilities{.pb-12{padding-bottom:calc(var(--spacing) * 12)}}
+@layer utilities{.pl-\(--workspace-gutter-start\){padding-left:var(--workspace-gutter-start)}}
 @layer utilities{.pl-1\.5{padding-left:calc(var(--spacing) * 1.5)}}
 @layer utilities{.pl-2{padding-left:calc(var(--spacing) * 2)}}
 @layer utilities{.pl-3{padding-left:calc(var(--spacing) * 3)}}
@@ -146,19 +192,27 @@
 @layer utilities{@supports (color:color-mix(in lab, red, red)){.placeholder\:text-muted-foreground\/70::placeholder{color:color-mix(in oklab, var(--contrast-muted-foreground) 70%, transparent)}}}
 @layer utilities{.disabled\:opacity-64:disabled{opacity:.64}}
 @layer utilities{:where([data-slot=dialog-popup]:has([data-slot=dialog-footer]:not(.border-t))) .in-\[\[data-slot\=dialog-popup\]\:has\(\[data-slot\=dialog-footer\]\:not\(\.border-t\)\)\]\:pb-1{padding-bottom:var(--spacing)}}
+@layer utilities{@media (width>=40rem){.sm\:gap-3{gap:calc(var(--spacing) * 3)}}}
+@layer utilities{@media (width>=40rem){.sm\:px-6{padding-inline:calc(var(--spacing) * 6)}}}
 @layer utilities{@media (width>=40rem){.sm\:text-sm{font-size:var(--text-sm);line-height:var(--tw-leading,var(--text-sm--line-height))}}}
+@layer utilities{@media (width>=48rem){.md\:flex{display:flex}}}
+@layer utilities{@media (width>=48rem){.md\:w-1\/2{width:50%}}}
+@layer utilities{@media (width>=48rem){.md\:max-w-2xl{max-width:var(--container-2xl)}}}
+@layer utilities{@media (width>=48rem){.md\:border-s{border-inline-start-style:var(--tw-border-style);border-inline-start-width:1px}}}
 @layer utilities{@media (width>=48rem){.md\:p-12{padding:calc(var(--spacing) * 12)}}}
 @layer utilities{.\[\&\>\*\]\:shrink-0>*{flex-shrink:0}}
 :root{--app-scrollbar-width:6px}
-:root{--z-sheet:46;--workspace-topbar-height:52px}
+:root{--z-sheet:46;--workspace-topbar-height:52px;--workspace-titlebar-scroll-fade-height:1.5rem;--workspace-gutter:.75rem;--workspace-gutter-start:calc(env(safe-area-inset-left) + var(--workspace-gutter));--workspace-gutter-end:calc(env(safe-area-inset-right) + var(--workspace-gutter))}
 @property --assistant-citation-highlight-opacity{syntax:"<number>";inherits:true;initial-value:0}
 :root{--radius:.5rem;--background:var(--color-zinc-25);--app-chrome-background:var(--background)}
 :root{--foreground:var(--color-zinc-900);--card:var(--color-white);--popover:var(--color-white);--popover-foreground:var(--color-zinc-900);--muted:var(--color-zinc-50);--muted-foreground:var(--color-zinc-500);--message-surface:#ebebed}
 :root{--message-foreground:var(--foreground)}
-:root{--border:var(--color-zinc-200);--info-foreground:var(--color-blue-700)}
+:root{--accent:var(--color-zinc-100)}
+:root{--border:var(--color-zinc-200);--input:var(--color-zinc-300);--info-foreground:var(--color-blue-700)}
 :root{--code-background:var(--card)}
 :root{--code-foreground:var(--foreground)}
-html[data-theme-id]:not([data-theme-id=""]){--background:var(--app-theme-canvas);--app-chrome-background:var(--app-theme-chrome);--foreground:var(--app-theme-text);--card:var(--app-theme-surface);--popover:var(--app-theme-surface-overlay);--popover-foreground:var(--app-theme-text);--muted:var(--app-theme-muted);--muted-foreground:var(--app-theme-muted-foreground);--message-surface:var(--app-theme-message-surface);--message-foreground:var(--app-theme-message-foreground);--border:var(--app-theme-border);--code-background:var(--app-theme-code-background);--code-foreground:var(--app-theme-code-foreground)}
+html[data-theme-id]:not([data-theme-id=""]){--background:var(--app-theme-canvas);--app-chrome-background:var(--app-theme-chrome);--foreground:var(--app-theme-text);--card:var(--app-theme-surface);--popover:var(--app-theme-surface-overlay);--popover-foreground:var(--app-theme-text);--muted:var(--app-theme-muted);--muted-foreground:var(--app-theme-muted-foreground);--accent:var(--app-theme-accent-surface);--message-surface:var(--app-theme-message-surface);--message-foreground:var(--app-theme-message-foreground);--border:var(--app-theme-border);--input:var(--app-theme-input);--code-background:var(--app-theme-code-background);--code-foreground:var(--app-theme-code-foreground)}
+:root,[data-app-sidebar]{--contrast-input:var(--input)}
 :root,[data-app-sidebar]{--contrast-border:var(--border)}
 :root,[data-app-sidebar]{--contrast-foreground:var(--foreground)}
 :root,[data-app-sidebar]{--contrast-muted-foreground:var(--muted-foreground)}
