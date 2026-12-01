@@ -1,0 +1,58 @@
+name: T3 theme
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  theme:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check Aurora in T3
+        env:
+          CHROMIUM: google-chrome
+        run: |
+          set -e
+          for check in tests/check-t3code*.mjs; do
+            node "$check"
+          done
+
+  upstream-surfaces:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install the TSX parser for the upstream layout check
+        run: npm install --prefix "$RUNNER_TEMP/aurora-inventory" --ignore-scripts --no-save --no-audit --no-fund typescript@5.9.3
+      - name: Check coverage against the latest stable T3 release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFIED_T3_TAG: v0.1.13
+        run: |
+          set -euo pipefail
+          tag=$(gh api repos/pingdotgg/t3code/releases/latest --jq .tag_name)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          for ref in "$tag" "$VERIFIED_T3_TAG"; do
+            source_dir="$RUNNER_TEMP/t3-$ref"
+            if [[ -d "$source_dir" ]]; then continue; fi
+            mkdir -p "$source_dir"
+            curl -fsSL --retry 2 "https://codeload.github.com/pingdotgg/t3code/tar.gz/refs/tags/$ref" |
+              tar -xz --strip-components=1 -C "$source_dir" --wildcards \
+                '*/apps/web/src/routes/*' '*/apps/web/src/components/*'
+          done
+          export NODE_PATH="$RUNNER_TEMP/aurora-inventory/node_modules"
+          node tests/check-t3-surface-inventory.mjs "$RUNNER_TEMP/t3-$tag" "$RUNNER_TEMP/t3-$VERIFIED_T3_TAG"
+          node tests/check-t3-inventory-regressions.mjs "$RUNNER_TEMP/t3-$VERIFIED_T3_TAG"

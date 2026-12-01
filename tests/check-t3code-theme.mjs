@@ -257,22 +257,48 @@ if (crest && pane && selected) {
   }
 }
 
-// T3 v0.1.11 fills the right panel ([data-workspace-area="panel"]) and the
-// pull request detail inside it with opaque bg-background. That detail root is
-// the only element whose direct child carries the @container/pr-header class.
-// Its sticky Summary section headers, Timeline cards, rail badges, reply
-// composer and Code toolbar repeat the same canvas fill. Aurora shares the
-// anchored pane lake with that panel and turns those named fills into glass.
+// T3 v0.1.13 fills the right panel shell ([data-workspace-area="panel"]) with
+// opaque bg-background whatever it shows: an issue from any tracker, a pull
+// request, a file, the linked-items list, a side chat, loading, error or empty
+// states, inline, maximized or as a narrow-window sheet. Issue details carry no
+// fill of their own, so a lake gated on one surface (PR header, Markdown file)
+// left them on solid canvas. The shell itself carries the anchored pane lake;
+// surfaces meant to keep their own background (diff, terminal, browser, device,
+// source files) cover it with their own opaque roots.
+const panel = '[data-workspace-area="panel"]';
+const lakeRule = declarations(panel);
+if (
+  !/background:\s*var\(--aurora-crest\),\s*var\(--app-theme-canvas\) var\(--aurora-backdrop\) center \/ cover fixed/.test(lakeRule) ||
+  !/background-blend-mode:\s*darken,\s*normal/.test(lakeRule)
+) {
+  failures.push("right panel shell must carry the anchored, crest-capped pane lake for every surface");
+}
+if (!/backdrop-filter:\s*blur\(24px\)/.test(declarations(`${panel}::before`))) {
+  failures.push("right panel shell must share the pane scrim and blur");
+}
+for (const s of rules) {
+  if (/^\[data-workspace-area="panel"\]:has\(/.test(s)) failures.push(`${s} gates the panel lake on one surface; the shell carries it`);
+}
+// Issue and PR summaries both draw sticky section headers (Description,
+// Activity, ...) with the canvas fill; they stick over rows, so they blur.
+// Workflows renders the same issue summary beside a run, outside the panel,
+// so these rules follow the summary's own hooks.
+const sectionHeader = "[data-pull-request-summary-section] > .sticky.bg-background";
+const headerAlpha = alphaOf(sectionHeader);
+if (!(headerAlpha > 0 && headerAlpha < 0.6)) failures.push(`${sectionHeader} must use translucent lake ink !important`);
+if (!/backdrop-filter:\s*blur\(/.test(declarations(sectionHeader))) failures.push("sticky summary section headers must blur rows beneath");
+// Long descriptions and comments collapse behind a from-background fade.
+const fadeFrom = declarations("[data-pull-request-summary-scroll] .from-background").match(/--tw-gradient-from:\s*rgb\(10 16 13 \/ (\d+)%\)/);
+if (!(Number(fadeFrom?.[1]) > 0 && Number(fadeFrom?.[1]) < 100)) {
+  failures.push("collapsed-comment fade in issue and PR summaries must fade to translucent lake ink, not the canvas");
+}
+for (const s of rules) {
+  if (/^\[data-workspace-area="panel"\] (?:\[data-pull-request-summary-section\]|\.from-background)/.test(s)) {
+    failures.push(`${s} leaves the issue summary beside a workflow run on canvas; scope it to the summary`);
+  }
+}
 const prHeader = ".\\@container\\/pr-header";
-const prPanel = `[data-workspace-area="panel"]:has(${prHeader})`;
 const prRoot = `.bg-background:has(> ${prHeader})`;
-const lakeRule = declarations(prPanel);
-if (!/background:\s*var\(--aurora-crest\),\s*var\(--app-theme-canvas\) var\(--aurora-backdrop\) center \/ cover fixed/.test(lakeRule)) {
-  failures.push("PR panel must share the anchored, crest-capped pane lake");
-}
-if (!/backdrop-filter:\s*blur\(24px\)/.test(declarations(`${prPanel}::before`))) {
-  failures.push("PR panel must share the pane scrim and blur");
-}
 if (!/background:\s*transparent\s*!important/.test(declarations(prRoot))) {
   failures.push("PR detail root must be transparent so the panel lake shows");
 }
@@ -289,14 +315,52 @@ for (const s of [`${prRoot} .size-8.bg-background`, `${prRoot} .size-7.bg-backgr
     failures.push(`${s} must be a blurred clear badge that still hides the timeline rail`);
   }
 }
+// T3's standalone Issues, Pull requests and Workflows pages (v0.1.13) share
+// one layout: SidebarInset, a row, then an opaque bg-background page column
+// led by its WorkspacePageHeader, and on Workflows a side pane beside it. The
+// column and pane carry the same lake; the header's repeated canvas clears.
+const page = '[data-slot="sidebar-inset"] > div > .bg-background:has(> header)';
+const sidePane = `${page} ~ aside.bg-background`;
+for (const [name, s] of [["page column", page], ["Workflows side pane", sidePane]]) {
+  if (!declarations(s).includes(lakeRule) || !/position:\s*relative/.test(declarations(s))) {
+    failures.push(`${name} must carry the same pane lake as the panel shell, positioned for its scrim`);
+  }
+  if (declarations(`${s}::before`) !== declarations(`${panel}::before`)) failures.push(`${name} must share the pane scrim and blur`);
+}
+if (!/^\s*background:\s*transparent;?\s*$/.test(declarations(`${page} > header.bg-background`))) {
+  failures.push("page header must clear its repeated canvas, and nothing else");
+}
+// Home, welcome, no active thread, hosted, linked thread, prompt links and
+// empty or failed threads have no lake of their own: SidebarInset carries it,
+// headerless or not, unless the route already shows a conversation, panel or
+// page lake (one lake, never two). Their canvas column and header clear.
+const inset = '[data-slot="sidebar-inset"]:not(:has([data-workspace-area="conversation"])):not(:has([data-workspace-area="panel"])):not(:has(> div > .bg-background > header))';
+if (!declarations(inset).includes(lakeRule)) failures.push("SidebarInset without its own lake must carry the same pane lake");
+if (declarations(`${inset}::before`) !== declarations(`${panel}::before`)) failures.push("SidebarInset fallback must share the pane scrim and blur");
+for (const s of [`${inset} > .bg-background`, `${inset} > * > header.bg-background`]) {
+  if (!/^\s*background:\s*transparent;?\s*$/.test(declarations(s))) failures.push(`${s} must clear its repeated canvas, and nothing else`);
+}
+for (const s of rules) {
+  if (/^\[data-slot="sidebar-inset"\](?:::before)?$/.test(s)) failures.push(`${s} paints every route; exclude routes that have their own lake`);
+}
+// Code, editors and terminals keep their own canvas and T3's plain glyphs:
+// the lake's inherited ink stroke and shadow are for text over the lake.
+const plainGlyphs = /^\s*-webkit-text-stroke:\s*0;\s*text-shadow:\s*none;?\s*$/;
+const technical = [`${panel} diffs-container`, `${panel} [data-thread-terminal-drawer]`, `${page} diffs-container`, `${sidePane} diffs-container`, `${inset} diffs-container`];
+for (const s of technical) {
+  if (!plainGlyphs.test(declarations(s))) failures.push(`${s} must keep T3's plain glyphs (no ink stroke or shadow) and nothing else`);
+}
+
 // T3's outline controls and label chips also carry bg-background, with dark
 // and hover fills that a blanket override would hide. Diff surfaces keep their
-// code background so additions and deletions keep their T3 tints.
+// code background so additions and deletions keep their T3 tints; the only
+// rule allowed to name them restores T3's plain glyphs. The only bare
+// .bg-background allowed is a lake-less route's own column, checked above.
 for (const s of rules) {
-  if (/(^|\s)\.bg-background$/.test(s) || (/\*$/.test(s) && /panel|pull-request|pr-header/.test(s))) {
+  if ((/(^|\s)\.bg-background$/.test(s) && s !== `${inset} > .bg-background`) || (/\*$/.test(s) && /panel|pull-request|pr-header/.test(s))) {
     failures.push(`${s} is too broad; scope glass to named PR fills`);
   }
-  if (/diffs|diff-render-surface|\.shiki|chat-markdown-codeblock pre/.test(s)) {
+  if (/diffs|diff-render-surface|\.shiki|chat-markdown-codeblock pre/.test(s) && !(technical.includes(s) && plainGlyphs.test(declarations(s)))) {
     failures.push(`${s} must leave diff and syntax rendering to T3`);
   }
 }
@@ -333,22 +397,11 @@ if (crest && pane && codeAlpha > 0) {
 // root is the only bg-background whose direct [data-surface-subheader] child
 // holds the [data-file-breadcrumbs] path. That root, both surface subheaders
 // (breadcrumbs, explorer search), the file explorer aside and its file browser
-// repeat the opaque canvas inside the opaque panel shell, in inline, maximized
-// and narrow-window sheet modes alike. Aurora shares the anchored pane lake
-// there only while a rendered Markdown body (.chat-markdown) shows, so source,
-// image and other file views, tabs and pressed file controls keep T3's fills.
-const mdPanel = '[data-workspace-area="panel"]:has([data-file-breadcrumbs]):has(.chat-markdown)';
+// repeat the opaque canvas over the panel lake, in inline, maximized and
+// narrow-window sheet modes alike. Aurora clears them only while a rendered
+// Markdown body (.chat-markdown) shows, so source, image and other file views,
+// tabs and pressed file controls keep T3's fills.
 const mdRoot = ".bg-background:has(> [data-surface-subheader] [data-file-breadcrumbs]):has(.chat-markdown)";
-const mdLake = declarations(mdPanel);
-if (
-  !/background:\s*var\(--aurora-crest\),\s*var\(--app-theme-canvas\) var\(--aurora-backdrop\) center \/ cover fixed/.test(mdLake) ||
-  !/background-blend-mode:\s*darken,\s*normal/.test(mdLake)
-) {
-  failures.push("Markdown file preview panel must share the anchored, crest-capped pane lake");
-}
-if (!/backdrop-filter:\s*blur\(24px\)/.test(declarations(`${mdPanel}::before`))) {
-  failures.push("Markdown file preview panel must share the pane scrim and blur");
-}
 for (const s of [mdRoot, `${mdRoot} [data-surface-subheader]`, `${mdRoot} aside`, `${mdRoot} [data-file-browser-panel]`]) {
   if (!/background:\s*transparent\s*!important/.test(declarations(s))) failures.push(`${s} must be transparent so the panel lake shows`);
 }
