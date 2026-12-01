@@ -1,5 +1,6 @@
-// Compare the render fixtures' scope with a released T3 source tree.
-// A new panel kind or route family needs a paint check before it joins the inventory.
+// Compare a released T3 source tree with the scope of the Aurora render tests.
+// Pass the last natively verified T3 tree as a second argument to detect
+// changed background utilities and theme hooks on existing reading surfaces.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -41,4 +42,39 @@ function check(label, observed, reviewed) {
 }
 check("panel kinds", panels, reviewedPanels);
 check("route families", routes, reviewedRoutes);
+
+const verifiedRoot = process.argv[3];
+if (verifiedRoot) {
+  // A new opaque wrapper can hide the lake without adding a route or panel.
+  // Compare paint-related tokens, including their counts. Changes in text,
+  // other props, and formatting do not need another visual qualification.
+  const components = [
+    "preview/PreviewPanelShell", "RightPanelTabs", "WorkspacePageHeader",
+    "issue/IssueDetailPanel", "issue/IssueDetailGhost", "issue/IssueCommentComposer", "issue/IssuesPage",
+    "pullRequest/PullRequestsPage", "pullRequest/PullRequestSummaryTab", "pullRequest/PullRequestCommentBody",
+    "workflows/WorkflowsPage",
+  ];
+  function paintTokens(root, component) {
+    const file = join(root, "apps/web/src/components", component + ".tsx");
+    const code = readFileSync(file, "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/^\s*\/\/.*$/gm, "");
+    const patterns = [
+      /\bbg-[^\s"'`,;<>}]+/g,
+      /\b(?:from|via|to)-background[\w./-]*/g,
+      /@container\/[\w-]+/g,
+      /\bdata-(?:workspace|right-panel|surface|pull-request-summary|preview-panel|file-breadcrumbs|composer)[\w-]*/g,
+      /\bbackground(?:Color|Image)?\s*:[^,}\n]+/g,
+    ];
+    const tokens = patterns.flatMap((pattern) => code.match(pattern) ?? []);
+    return tokens.map((token) => token.replace(/\s+/g, "")).sort().join("\n");
+  }
+  for (const component of components) {
+    if (paintTokens(sourceRoot, component) !== paintTokens(verifiedRoot, component)) {
+      console.error(`T3 changed background styles or theme hooks in ${component}. Re-run its native paint check and update the verified reference.`);
+      process.exitCode = 1;
+    }
+  }
+}
+
 if (!process.exitCode) console.log(`T3 surface inventory: ${panels.size} panel kinds, ${routes.size} route families covered.`);
