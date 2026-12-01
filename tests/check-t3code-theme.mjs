@@ -308,14 +308,38 @@ for (const s of [`${prRoot} .size-8.bg-background`, `${prRoot} .size-7.bg-backgr
     failures.push(`${s} must be a blurred clear badge that still hides the timeline rail`);
   }
 }
+// T3's standalone Issues, Pull requests and Workflows pages (v0.1.13) share
+// one layout: SidebarInset, a row, then an opaque bg-background page column
+// led by its WorkspacePageHeader, and on Workflows a side pane beside it. The
+// column and pane carry the same lake; the header's repeated canvas clears.
+const page = '[data-slot="sidebar-inset"] > div > .bg-background:has(> header)';
+const sidePane = `${page} ~ aside.bg-background`;
+for (const [name, s] of [["page column", page], ["Workflows side pane", sidePane]]) {
+  if (!declarations(s).includes(lakeRule) || !/position:\s*relative/.test(declarations(s))) {
+    failures.push(`${name} must carry the same pane lake as the panel shell, positioned for its scrim`);
+  }
+  if (declarations(`${s}::before`) !== declarations(`${panel}::before`)) failures.push(`${name} must share the pane scrim and blur`);
+}
+if (!/^\s*background:\s*transparent;?\s*$/.test(declarations(`${page} > header.bg-background`))) {
+  failures.push("page header must clear its repeated canvas, and nothing else");
+}
+// Code, editors and terminals keep their own canvas and T3's plain glyphs:
+// the lake's inherited ink stroke and shadow are for text over the lake.
+const plainGlyphs = /^\s*-webkit-text-stroke:\s*0;\s*text-shadow:\s*none;?\s*$/;
+const technical = [`${panel} diffs-container`, `${panel} [data-thread-terminal-drawer]`, `${page} diffs-container`, `${sidePane} diffs-container`];
+for (const s of technical) {
+  if (!plainGlyphs.test(declarations(s))) failures.push(`${s} must keep T3's plain glyphs (no ink stroke or shadow) and nothing else`);
+}
+
 // T3's outline controls and label chips also carry bg-background, with dark
 // and hover fills that a blanket override would hide. Diff surfaces keep their
-// code background so additions and deletions keep their T3 tints.
+// code background so additions and deletions keep their T3 tints; the only
+// rule allowed to name them restores T3's plain glyphs.
 for (const s of rules) {
   if (/(^|\s)\.bg-background$/.test(s) || (/\*$/.test(s) && /panel|pull-request|pr-header/.test(s))) {
     failures.push(`${s} is too broad; scope glass to named PR fills`);
   }
-  if (/diffs|diff-render-surface|\.shiki|chat-markdown-codeblock pre/.test(s)) {
+  if (/diffs|diff-render-surface|\.shiki|chat-markdown-codeblock pre/.test(s) && !(technical.includes(s) && plainGlyphs.test(declarations(s)))) {
     failures.push(`${s} must leave diff and syntax rendering to T3`);
   }
 }
